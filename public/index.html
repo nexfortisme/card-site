@@ -45,17 +45,22 @@
       letter-spacing: -0.03em;
       white-space: nowrap;
     }
+    /* When only part of the name is the handle, those letters swell up in place.
+       The script gives each one side margins matching its growth, so neighbors slide apart instead of overlapping. */
     .ltr {
       display: inline-block;
-      transition: color .2s ease, transform .2s ease, opacity .2s ease;
+      margin-inline: var(--grow, 0em);
+      transform-origin: 50% 80%;
+      transition: color .2s ease, opacity .2s ease,
+        transform .35s cubic-bezier(.34, 1.56, .64, 1),
+        margin .35s cubic-bezier(.34, 1.56, .64, 1);
     }
-    /* These Outfit pairs overlap at this tracking, so a raised letter cuts into its neighbor. */
-    .ltr.e { margin-right: 0.05em; }
-    .ltr.x { margin-right: 0.06em; }
-    .ltr.f { margin-right: 0.095em; }
-    .ltr.r { margin-right: 0.055em; }
+    /* At this tracking Outfit's x–f and r–t touch; every other pair keeps about 0.03–0.07em of air. */
+    .ltr.x { margin-right: calc(var(--grow, 0em) + 0.045em); }
+    .ltr.r { margin-right: calc(var(--grow, 0em) + 0.05em); }
     h1.active .ltr { opacity: .18; }
-    h1.active .ltr.on { opacity: 1; color: var(--accent); transform: translateY(-8px); }
+    h1.active .ltr.on { opacity: 1; color: var(--accent); }
+    h1.active .ltr.pop { transform: translateY(-0.04em) scale(var(--pop)); }
 
     .captions { position: relative; margin: -8px 0 0; min-height: 28px; }
     .caption { margin: 0; min-height: 28px; font-size: 19px; color: var(--muted); }
@@ -92,11 +97,28 @@
     }
     button.pill { border-style: dashed; }
     .pill.on, .pill:focus-visible { background: var(--accent); border-color: var(--accent); color: var(--bg); outline: none; }
-    .pill small { font-size: 12px; font-weight: 500; opacity: .75; }
+
+    /* Hint under the cards for the copy-only ones; absolutely placed so it never shifts the layout. */
+    .links { position: relative; }
+    .hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 18px);
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .hint.show { opacity: 1; transform: none; }
+    .hint strong { color: var(--fg); font-weight: 600; }
 
     @media (prefers-reduced-motion: reduce) {
-      .ltr, .pill, .caption.float { transition: none; }
-      h1.active .ltr.on, .caption.float { transform: none; }
+      .ltr, .pill, .caption.float, .hint { transition: none; }
+      .caption.float, .hint { transform: none; }
     }
   </style>
 </head>
@@ -106,7 +128,10 @@
     <p class="caption float" id="float" aria-hidden="true"></p>
     <p class="caption" id="caption" aria-live="polite"></p>
   </div>
-  <nav id="links" aria-label="Profiles"></nav>
+  <div class="links">
+    <nav id="links" aria-label="Profiles"></nav>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </div>
 
   <script>
     const NAME = 'Nexfortisme';
@@ -134,12 +159,27 @@
 
     const letterEls = [...NAME].map((ch) => {
       const span = document.createElement('span');
-      span.className = 'ltr' + ('exfr'.includes(ch) ? ' ' + ch : '');
+      span.className = 'ltr' + ('xr'.includes(ch) ? ' ' + ch : '');
       span.setAttribute('aria-hidden', 'true');
       span.textContent = ch;
       nameEl.appendChild(span);
       return span;
     });
+
+    const POP = 1.22;
+    nameEl.style.setProperty('--pop', POP);
+
+    // Swell a partial handle's letters, widening each by its growth so nothing overlaps.
+    function setPop(p) {
+      const partial = !!p && p.letters.length < NAME.length;
+      const fontPx = parseFloat(getComputedStyle(nameEl).fontSize);
+      letterEls.forEach((el, i) => {
+        const pop = partial && p.letters.includes(i);
+        el.classList.toggle('pop', pop);
+        if (pop) el.style.setProperty('--grow', ((POP - 1) * el.offsetWidth / 2 / fontPx) + 'em');
+        else el.style.removeProperty('--grow');
+      });
+    }
 
     function platformLine(p) {
       const strong = document.createElement('strong');
@@ -159,13 +199,34 @@
       captionEl.append(...platformLine(p));
     }
 
+    const hintEl = document.getElementById('hint');
+    const VERB = matchMedia('(hover: none)').matches ? 'Tap' : 'Click';
+    const copyState = {}; // index -> 'copied' | 'failed', shown briefly after a click
+
+    // Only the copy-only cards (no profile link) get a hint.
+    function setHint(index) {
+      const p = index == null ? null : PLATFORMS[index];
+      const show = !!p && !p.url;
+      hintEl.classList.toggle('show', show);
+      if (!show) return; // keep the old text so it can fade out
+      const handle = document.createElement('strong');
+      handle.textContent = p.handle;
+      const lead = { copied: 'Copied ', failed: 'Couldn’t copy. The username is ' }[copyState[index]]
+        || VERB + ' to copy ';
+      hintEl.replaceChildren(lead, handle);
+    }
+
     let pills = [];
+    let current = null;
     function highlight(index) {
+      current = index;
       const p = index == null ? null : PLATFORMS[index];
       nameEl.classList.toggle('active', !!p);
       letterEls.forEach((el, i) => el.classList.toggle('on', !!p && p.letters.includes(i)));
       pills.forEach((el, i) => el.classList.toggle('on', i === index));
+      setPop(p);
       setCaption(p);
+      setHint(index);
     }
 
     pills = PLATFORMS.map((p, i) => {
@@ -178,13 +239,17 @@
       } else {
         el = document.createElement('button');
         el.type = 'button';
-        const hint = document.createElement('small');
-        hint.textContent = 'copy';
-        el.append(p.name, hint);
+        el.textContent = p.name;
+        let timer;
         el.addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText(p.handle); hint.textContent = 'copied'; }
-          catch { hint.textContent = p.handle; }
-          setTimeout(() => { hint.textContent = 'copy'; }, 1500);
+          try { await navigator.clipboard.writeText(p.handle); copyState[i] = 'copied'; }
+          catch { copyState[i] = 'failed'; }
+          if (current === i) setHint(i);
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            delete copyState[i];
+            if (current === i) setHint(i);
+          }, copyState[i] === 'failed' ? 4000 : 1500);
         });
       }
       el.className = 'pill';
