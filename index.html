@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nex</title>
+  <meta name="description" content="Links">
+  <meta property="og:title" content="Nex">
+  <meta property="og:description" content="Links">
+  <meta name="color-scheme" content="dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0E0E10;
+      --fg: #EDEDF0;
+      --muted: #A3A3AE;
+      --line: #3A3A44;
+      --accent: #FF6B2C;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: Inter, system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      padding: 48px 24px;
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-family: Outfit, sans-serif;
+      font-weight: 800;
+      font-size: min(176px, 13.5vw);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+    .ltr {
+      display: inline-block;
+      transition: color .2s ease, transform .2s ease, opacity .2s ease;
+    }
+    h1.active .ltr { opacity: .18; }
+    h1.active .ltr.on { opacity: 1; color: var(--accent); transform: translateY(-8px); }
+
+    .caption { margin: -8px 0 0; min-height: 28px; font-size: 19px; color: var(--muted); }
+    .caption strong { color: var(--fg); font-weight: 600; }
+    .caption .handle { font-family: Outfit, sans-serif; font-weight: 800; color: var(--accent); }
+
+    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 880px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: transparent;
+      color: var(--fg);
+      font: 600 16px Inter, system-ui, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    button.pill { border-style: dashed; }
+    .pill.on, .pill:focus-visible { background: var(--accent); border-color: var(--accent); color: var(--bg); outline: none; }
+    .pill small { font-size: 12px; font-weight: 500; opacity: .75; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ltr, .pill { transition: none; }
+      h1.active .ltr.on { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <h1 id="name" aria-label="Nexfortisme"></h1>
+  <p class="caption" id="caption" aria-live="polite"></p>
+  <nav id="links" aria-label="Profiles"></nav>
+
+  <script>
+    const NAME = 'Nexfortisme';
+    const TAGLINE = '“No, I won’t sell/give you my discord username.”';
+    const ALL = [...NAME].map((_, i) => i);
+
+    // letters: indexes into NAME to light up for that platform's handle
+    const PLATFORMS = [
+      { name: 'YouTube',        handle: '@Nexfortisme', url: 'https://youtube.com/@Nexfortisme/',          letters: ALL },
+      { name: 'Twitch',         handle: 'Nexfortisme',  url: 'https://twitch.tv/nexfortisme/',              letters: ALL },
+      { name: 'GitHub',         handle: 'Nexfortisme',  url: 'https://github.com/nexfortisme/',             letters: ALL },
+      { name: 'Discord',        handle: 'Nx',           url: null,                                          letters: [0, 2] },
+      { name: 'Steam',          handle: 'Nexfortisme',  url: 'https://steamcommunity.com/id/Nexfortisme/', letters: ALL },
+      { name: 'Epic Games',     handle: 'Nexfortisme',  url: null,                                          letters: ALL },
+      { name: 'Ubisoft',        handle: 'Nexfortisme',  url: null,                                          letters: ALL },
+      { name: 'Rockstar Games', handle: 'Nexfortisme',  url: null,                                          letters: ALL },
+      { name: 'Origin',         handle: 'Nexfortisme',  url: null,                                          letters: ALL },
+      { name: 'Leetify',        handle: '@nex',         url: 'https://leetify.com/@nex',                    letters: [0, 1, 2] },
+    ];
+
+    const nameEl = document.getElementById('name');
+    const captionEl = document.getElementById('caption');
+    const navEl = document.getElementById('links');
+
+    const letterEls = [...NAME].map((ch) => {
+      const span = document.createElement('span');
+      span.className = 'ltr';
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = ch;
+      nameEl.appendChild(span);
+      return span;
+    });
+
+    function setCaption(p) {
+      captionEl.replaceChildren();
+      if (!p) { captionEl.textContent = TAGLINE; return; }
+      const strong = document.createElement('strong');
+      strong.textContent = p.name;
+      const handle = document.createElement('span');
+      handle.className = 'handle';
+      handle.textContent = p.handle;
+      captionEl.append(strong, ' · ', handle);
+    }
+
+    let pills = [];
+    function highlight(index) {
+      const p = index == null ? null : PLATFORMS[index];
+      nameEl.classList.toggle('active', !!p);
+      letterEls.forEach((el, i) => el.classList.toggle('on', !!p && p.letters.includes(i)));
+      pills.forEach((el, i) => el.classList.toggle('on', i === index));
+      setCaption(p);
+    }
+
+    pills = PLATFORMS.map((p, i) => {
+      let el;
+      if (p.url) {
+        el = document.createElement('a');
+        el.href = p.url;
+        el.rel = 'me noopener';
+        el.textContent = p.name;
+      } else {
+        el = document.createElement('button');
+        el.type = 'button';
+        const hint = document.createElement('small');
+        hint.textContent = 'copy';
+        el.append(p.name, hint);
+        el.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(p.handle); hint.textContent = 'copied'; }
+          catch { hint.textContent = p.handle; }
+          setTimeout(() => { hint.textContent = 'copy'; }, 1500);
+        });
+      }
+      el.className = 'pill';
+      el.addEventListener('mouseenter', () => highlight(i));
+      el.addEventListener('mouseleave', () => highlight(null));
+      el.addEventListener('focus', () => highlight(i));
+      el.addEventListener('blur', () => highlight(null));
+      navEl.appendChild(el);
+      return el;
+    });
+
+    highlight(null);
+  </script>
+</body>
+</html>
