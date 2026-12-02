@@ -1,0 +1,63 @@
+{
+  "component": {
+    "type": 17,
+    "accent_color": 3900150,
+    "components": [
+      {
+        "type": 9,
+        "components": [
+          {
+            "type": 10,
+            "content": "## Nexfortisme\n“No, I won’t sell/give you my discord username.”"
+          }
+        ],
+        "accessory": {
+          "type": 2,
+          "style": 5,
+          "label": "Open",
+          "url": "https://nexfortisme.com/"
+        }
+      },
+      {
+        "type": 14,
+        "divider": true,
+        "spacing": 1
+      },
+      {
+        "type": 1,
+        "components": [
+          {
+            "type": 2,
+            "style": 5,
+            "label": "YouTube",
+            "url": "https://youtube.com/@Nexfortisme/"
+          },
+          {
+            "type": 2,
+            "style": 5,
+            "label": "Twitch",
+            "url": "https://twitch.tv/nexfortisme/"
+          },
+          {
+            "type": 2,
+            "style": 5,
+            "label": "GitHub",
+            "url": "https://github.com/nexfortisme/"
+          },
+          {
+            "type": 2,
+            "style": 5,
+            "label": "Steam",
+            "url": "https://steamcommunity.com/id/Nexfortisme/"
+          },
+          {
+            "type": 2,
+            "style": 5,
+            "label": "Leetify",
+            "url": "https://leetify.com/@nex"
+          }
+        ]
+      }
+    ]
+  }
+}

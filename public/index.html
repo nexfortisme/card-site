@@ -7,6 +7,8 @@
   <meta name="description" content="Links">
   <meta property="og:title" content="Nex">
   <meta property="og:description" content="Links">
+  <meta property="og:url" content="https://nexfortisme.com/">
+  <link rel="discord:component-embed" type="application/json" href="https://nexfortisme.com/discord-embed.json">
   <meta name="color-scheme" content="dark">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +19,7 @@
       --fg: #EDEDF0;
       --muted: #A3A3AE;
       --line: #3A3A44;
-      --accent: #FF6B2C;
+      --accent: #3B82F6;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
@@ -47,12 +49,30 @@
       display: inline-block;
       transition: color .2s ease, transform .2s ease, opacity .2s ease;
     }
+    /* These Outfit pairs overlap at this tracking, so a raised letter cuts into its neighbor. */
+    .ltr.e { margin-right: 0.05em; }
+    .ltr.x { margin-right: 0.06em; }
+    .ltr.f { margin-right: 0.095em; }
+    .ltr.r { margin-right: 0.055em; }
     h1.active .ltr { opacity: .18; }
     h1.active .ltr.on { opacity: 1; color: var(--accent); transform: translateY(-8px); }
 
-    .caption { margin: -8px 0 0; min-height: 28px; font-size: 19px; color: var(--muted); }
+    .captions { position: relative; margin: -8px 0 0; min-height: 28px; }
+    .caption { margin: 0; min-height: 28px; font-size: 19px; color: var(--muted); }
     .caption strong { color: var(--fg); font-weight: 600; }
     .caption .handle { font-family: Outfit, sans-serif; font-weight: 800; color: var(--accent); }
+    .caption.float {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 8px);
+      min-height: 0;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    .caption.float.show { opacity: 1; transform: translateY(0); }
 
     nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 880px; }
     .pill {
@@ -75,14 +95,17 @@
     .pill small { font-size: 12px; font-weight: 500; opacity: .75; }
 
     @media (prefers-reduced-motion: reduce) {
-      .ltr, .pill { transition: none; }
-      h1.active .ltr.on { transform: none; }
+      .ltr, .pill, .caption.float { transition: none; }
+      h1.active .ltr.on, .caption.float { transform: none; }
     }
   </style>
 </head>
 <body>
   <h1 id="name" aria-label="Nexfortisme"></h1>
-  <p class="caption" id="caption" aria-live="polite"></p>
+  <div class="captions">
+    <p class="caption float" id="float" aria-hidden="true"></p>
+    <p class="caption" id="caption" aria-live="polite"></p>
+  </div>
   <nav id="links" aria-label="Profiles"></nav>
 
   <script>
@@ -95,7 +118,7 @@
       { name: 'YouTube',        handle: '@Nexfortisme', url: 'https://youtube.com/@Nexfortisme/',          letters: ALL },
       { name: 'Twitch',         handle: 'Nexfortisme',  url: 'https://twitch.tv/nexfortisme/',              letters: ALL },
       { name: 'GitHub',         handle: 'Nexfortisme',  url: 'https://github.com/nexfortisme/',             letters: ALL },
-      { name: 'Discord',        handle: 'Nx',           url: null,                                          letters: [0, 2] },
+      { name: 'Discord',        handle: 'Nx',           url: null,                                          letters: [0, 2], keepTagline: true },
       { name: 'Steam',          handle: 'Nexfortisme',  url: 'https://steamcommunity.com/id/Nexfortisme/', letters: ALL },
       { name: 'Epic Games',     handle: 'Nexfortisme',  url: null,                                          letters: ALL },
       { name: 'Ubisoft',        handle: 'Nexfortisme',  url: null,                                          letters: ALL },
@@ -106,26 +129,34 @@
 
     const nameEl = document.getElementById('name');
     const captionEl = document.getElementById('caption');
+    const floatEl = document.getElementById('float');
     const navEl = document.getElementById('links');
 
     const letterEls = [...NAME].map((ch) => {
       const span = document.createElement('span');
-      span.className = 'ltr';
+      span.className = 'ltr' + ('exfr'.includes(ch) ? ' ' + ch : '');
       span.setAttribute('aria-hidden', 'true');
       span.textContent = ch;
       nameEl.appendChild(span);
       return span;
     });
 
-    function setCaption(p) {
-      captionEl.replaceChildren();
-      if (!p) { captionEl.textContent = TAGLINE; return; }
+    function platformLine(p) {
       const strong = document.createElement('strong');
       strong.textContent = p.name;
       const handle = document.createElement('span');
       handle.className = 'handle';
       handle.textContent = p.handle;
-      captionEl.append(strong, ' · ', handle);
+      return [strong, ' · ', handle];
+    }
+
+    function setCaption(p) {
+      const floating = !!(p && p.keepTagline);
+      floatEl.classList.toggle('show', floating);
+      if (floating) floatEl.replaceChildren(...platformLine(p));
+      captionEl.replaceChildren();
+      if (!p || floating) { captionEl.textContent = TAGLINE; return; }
+      captionEl.append(...platformLine(p));
     }
 
     let pills = [];

@@ -1,0 +1,10 @@
+{
+    "name": "nexfortisme.com",
+    "compatibility_date": "2026-12-02",
+    "assets": {
+      "directory": "./public"
+    },
+    "routes": [
+      { "pattern": "nexfortisme.com", "custom_domain": true }
+    ]
+  }
